@@ -162,6 +162,42 @@ public class BotanicLab extends JFrame {
         }
     }
 
+    private void abrirMejorasLaboratorio() {
+        List<String> opciones = new ArrayList<>();
+        if (!tieneAspersores) opciones.add("Sistema de aspersores (Coste: 45 🪙)");
+        if (!tieneAbonoOrganico) opciones.add("Abono orgánico (Coste: 50 🪙)");
+
+        if (opciones.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Ya adquiriste todas las mejoras del laboratorio.");
+            return;
+        }
+
+        String[] arr = opciones.toArray(new String[0]);
+        String seleccion = (String) JOptionPane.showInputDialog(
+                this,
+                "Monedas: " + monedas + " 🪙\nElige una mejora para el laboratorio:",
+                "Mejoras del Laboratorio",
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                arr,
+                arr[0]
+        );
+        if (seleccion != null) {
+            if (seleccion.startsWith("Sistema de aspersores") && monedas >= 45) {
+                monedas -= 45;
+                tieneAspersores = true;
+                areaConsola.append("🚿 Activaste el Sistema de aspersores (-45 🪙).\n");
+            } else if (seleccion.startsWith("Abono orgánico") && monedas >= 50) {
+                monedas -= 50;
+                tieneAbonoOrganico = true;
+                areaConsola.append("🌿 Activaste el Abono orgánico (-50 🪙).\n");
+            } else {
+                JOptionPane.showMessageDialog(this, "No tienes suficientes monedas.");
+            }
+            actualizarMarcadores();
+        }
+    }
+    
     private void abrirMercado() {
         List<String> opciones = new ArrayList<>();
         List<String> claves = new ArrayList<>();
