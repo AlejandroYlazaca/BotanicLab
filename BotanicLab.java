@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.io.File; 
+import java.io.PrintWriter; 
+import java.util.Scanner;
 
 public class BotanicLab extends JFrame {
     private final int MAX_TAMANO = 5;
@@ -79,6 +82,11 @@ public class BotanicLab extends JFrame {
         btnMejorarJardin.setBackground(new Color(255, 225, 210));
         btnMejorarJardin.addActionListener(e -> mejorarJardin());
         panelBotonesAccion.add(btnMejorarJardin);
+
+        JButton btnArchivo = new JButton("💾 Guardar / Cargar Partida");
+        btnArchivo.setBackground(new Color(235, 235, 235));
+        btnArchivo.addActionListener(e -> abrirMenuArchivo());
+        panelBotonesAccion.add(btnArchivo);
 
         JButton btnAvanzarTurno = new JButton("⌛ Pasar de Turno");
         btnAvanzarTurno.setBackground(new Color(220, 240, 220));
@@ -520,3 +528,122 @@ public class BotanicLab extends JFrame {
         SwingUtilities.invokeLater(() -> new BotanicLab().setVisible(true));
     }
 }
+
+    private void abrirMenuArchivo() {
+        String[] opciones = { "Guardar partida (.txt)", "Cargar partida (.txt)" };
+        int op = JOptionPane.showOptionDialog(
+                this,
+                "Gestión de partida en archivo de texto:",
+                "Guardar / Cargar",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                opciones,
+                opciones[0]
+        );
+
+        if (op == 0) {
+            guardarPartidaTexto();
+        } else if (op == 1) {
+            cargarPartidaTexto();
+        }
+    }
+
+    private void guardarPartidaTexto() {
+        try (PrintWriter out = new PrintWriter(new File("botaniclab_save.txt"))) {
+            out.println(turnoActual);
+            out.println(aguaDisponible);
+            out.println(monedas);
+            out.println(tamanoActual);
+            out.println(climaActual);
+            out.println(tieneAspersores);
+            out.println(tieneAbonoOrganico);
+            out.println(multiplicadorMercado);
+            out.println(String.join(",", inventarioSemillas));
+            out.println(String.join(";", inventarioCosechas));
+            out.println(String.join(",", plantasDesbloqueadas));
+
+            for (int i = 0; i < tamanoActual; i++) {
+                for (int j = 0; j < tamanoActual; j++) {
+                    Planta p = matrizPlantas[i][j];
+                    if (p == null) {
+                        out.println(i + "," + j + ",VACIO");
+                    } else {
+                        out.println(i + "," + j + "," + p.getNombre() + "," + p.getSalud() + "," + p.turnosCrecimiento + "," + p.regadaEnEsteTurno + "," + p.isListaParaCosechar());
+                    }
+                }
+            }
+            areaConsola.append("💾 Partida guardada en botaniclab_save.txt.\n");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error al guardar la partida.");
+        }
+    }
+
+    private void cargarPartidaTexto() {
+        File archivo = new File("botaniclab_save.txt");
+        if (!archivo.exists()) {
+            JOptionPane.showMessageDialog(this, "No existe el archivo botaniclab_save.txt.");
+            return;
+        }
+
+        try (Scanner sc = new Scanner(archivo)) {
+            turnoActual = Integer.parseInt(sc.nextLine().trim());
+            aguaDisponible = Integer.parseInt(sc.nextLine().trim());
+            monedas = Integer.parseInt(sc.nextLine().trim());
+            tamanoActual = Integer.parseInt(sc.nextLine().trim());
+            climaActual = sc.nextLine().trim();
+            tieneAspersores = Boolean.parseBoolean(sc.nextLine().trim());
+            tieneAbonoOrganico = Boolean.parseBoolean(sc.nextLine().trim());
+            multiplicadorMercado = Double.parseDouble(sc.nextLine().trim());
+
+            inventarioSemillas.clear();
+            String lineaSemillas = sc.nextLine().trim();
+            if (!lineaSemillas.isEmpty()) {
+                for (String s : lineaSemillas.split(",")) inventarioSemillas.add(s);
+            }
+
+            inventarioCosechas.clear();
+            String lineaCosechas = sc.nextLine().trim();
+            if (!lineaCosechas.isEmpty()) {
+                for (String c : lineaCosechas.split(";")) inventarioCosechas.add(c);
+            }
+
+            plantasDesbloqueadas.clear();
+            String lineaDesbloqueadas = sc.nextLine().trim();
+            if (!lineaDesbloqueadas.isEmpty()) {
+                for (String d : lineaDesbloqueadas.split(",")) plantasDesbloqueadas.add(d);
+            }
+
+            for (int i = 0; i < MAX_TAMANO; i++) {
+                for (int j = 0; j < MAX_TAMANO; j++) {
+                    matrizPlantas[i][j] = null;
+                }
+            }
+
+            while (sc.hasNextLine()) {
+                String fila = sc.nextLine().trim();
+                if (fila.isEmpty()) continue;
+                String[] partes = fila.split(",");
+                if (partes.length >= 3) {
+                    int f = Integer.parseInt(partes[0]);
+                    int c = Integer.parseInt(partes[1]);
+                    if (!"VACIO".equals(partes[2])) {
+                        Planta p = crearPlantaPorNombre(partes[2]);
+                        if (p != null && partes.length >= 7) {
+                            p.salud = Integer.parseInt(partes[3]);
+                            p.turnosCrecimiento = Integer.parseInt(partes[4]);
+                            p.regadaEnEsteTurno = Boolean.parseBoolean(partes[5]);
+                            p.listaParaCosechar = Boolean.parseBoolean(partes[6]);
+                            matrizPlantas[f][c] = p;
+                        }
+                    }
+                }
+            }
+
+            reconstruirMatrizGrafica();
+            actualizarMarcadores();
+            areaConsola.append("📂 Partida cargada desde botaniclab_save.txt.\n");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error al leer el archivo de partida.");
+        }
+    }
