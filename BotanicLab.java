@@ -60,6 +60,11 @@ public class BotanicLab extends JFrame {
 
         JPanel panelBotonesAccion = new JPanel(new GridLayout(4, 1, 5, 5));
 
+        JButton btnMejorasLab = new JButton("🧪 Mejoras Lab (Riego / Abono)");
+        btnMejorasLab.setBackground(new Color(210, 240, 245));
+        btnMejorasLab.addActionListener(e -> abrirMejorasLaboratorio());
+        panelBotonesAccion.add(btnMejorasLab);
+        
         JButton btnMercado = new JButton("🛒 Mercado (Semillas / Cosechas)");
         btnMercado.setBackground(new Color(255, 240, 200));
         btnMercado.addActionListener(e -> abrirMercado());
