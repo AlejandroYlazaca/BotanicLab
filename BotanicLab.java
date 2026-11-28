@@ -408,6 +408,22 @@ public class BotanicLab extends JFrame {
         }
     }
 
+    private void actualizarPreciosDinamicos() {
+        if (turnoActual % 3 == 0) {
+            int estado = (int) (Math.random() * 3);
+            if (estado == 0) {
+                multiplicadorMercado = 0.8;
+                areaConsola.append("📉 Mercado: Baja demanda (precios de venta al 80%).\n");
+            } else if (estado == 2) {
+                multiplicadorMercado = 1.2;
+                areaConsola.append("📈 Mercado: Alta demanda (precios de venta al 120%).\n");
+            } else {
+                multiplicadorMercado = 1.0;
+                areaConsola.append("⚖️ Mercado: Demanda estable (precios normales).\n");
+            }
+        }
+    }
+    
     private void avanzarTurno() {
         areaConsola.append("\n--- TURNO " + turnoActual + " ---\n");
         for (int i = 0; i < tamanoActual; i++) {
