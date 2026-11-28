@@ -16,6 +16,9 @@ public class BotanicLab extends JFrame {
     private int monedas = 60;
     private int turnoActual = 1;
 
+    private String climaActual = "Templado"; 
+    private int penalizacionSequiaExtra = 0; 
+
     private List<String> inventarioSemillas = new ArrayList<>();
     private List<String> inventarioCosechas = new ArrayList<>();
     private Set<String> plantasDesbloqueadas = new HashSet<>();
@@ -239,20 +242,48 @@ public class BotanicLab extends JFrame {
             JOptionPane.showMessageDialog(this, "No hay cosechas para vender.");
             return;
         }
-        String[] arr = inventarioCosechas.toArray(new String[0]);
-        String venta = (String) JOptionPane.showInputDialog(this, "Elige cultivo a vender:", "Vender", JOptionPane.QUESTION_MESSAGE, null, arr, arr[0]);
-        if (venta != null) {
-            inventarioCosechas.remove(venta);
+
+        String[] etiquetas = new String[inventarioCosechas.size()];
+        for (int i = 0; i < inventarioCosechas.size(); i++) {
+            String[] partes = inventarioCosechas.get(i).split("\\|");
+            String especie = partes[0];
+            String calidad = partes.length > 1 ? partes[1] : "Estándar";
+            etiquetas[i] = especie + " [" + calidad + "]";
+        }
+
+        int indice = JOptionPane.showOptionDialog(
+                this,
+                "Elige cultivo a vender:",
+                "Vender",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                etiquetas,
+                etiquetas[0]
+        );
+
+        if (indice >= 0 && indice < inventarioCosechas.size()) {
+            String registro = inventarioCosechas.remove(indice);
+            String[] partes = registro.split("\\|");
+            String especie = partes[0];
+            String calidad = partes.length > 1 ? partes[1] : "Estándar";
+
             int ganancia = 20;
-            switch (venta) {
+            switch (especie) {
                 case "Orquídea": ganancia = 35; break;
                 case "Maíz": ganancia = 25; break;
                 case "Tomate": ganancia = 28; break;
                 case "Papa": ganancia = 18; break;
                 case "Zanahoria": ganancia = 22; break;
             }
+
+            if ("Óptima".equals(calidad)) {
+                ganancia += 10;
+            }
+
+            ganancia = (int) Math.round(ganancia * multiplicadorMercado);
             monedas += ganancia;
-            areaConsola.append("💰 Vendiste " + venta + " por +" + ganancia + " 🪙.\n");
+            areaConsola.append("💰 Vendiste " + especie + " [" + calidad + "] por +" + ganancia + " 🪙.\n");
         }
     }
 
@@ -298,6 +329,36 @@ public class BotanicLab extends JFrame {
         }
         actualizarMarcadores();
         actualizarMatrizGrafica();
+    }
+
+    private void sortearClimaTurno() {
+        int evento = (int) (Math.random() * 4);
+        penalizacionSequiaExtra = 0;
+
+        switch (evento) {
+            case 0:
+                climaActual = "Lluvia";
+                aguaDisponible += 15;
+                areaConsola.append("🌧️ Clima: Lluvia (+15 💧 y riego automático a plantas vivas).\n");
+                for (int i = 0; i < tamanoActual; i++) {
+                    for (int j = 0; j < tamanoActual; j++) {
+                        Planta p = matrizPlantas[i][j];
+                        if (p != null && p.getSalud() > 0) {
+                            p.regar();
+                        }
+                    }
+                }
+                break;
+            case 1:
+                climaActual = "Ola de calor";
+                penalizacionSequiaExtra = 10;
+                areaConsola.append("🔥 Clima: Ola de calor (+10 de daño extra si no riegas).\n");
+                break;
+            default:
+                climaActual = "Templado";
+                areaConsola.append("🌤️ Clima: Templado.\n");
+                break;
+        }
     }
 
     private void avanzarTurno() {
@@ -360,7 +421,7 @@ public class BotanicLab extends JFrame {
     }
 
     private void actualizarMarcadores() {
-        lblEstado.setText("Turno: " + turnoActual + " | Jardín: " + tamanoActual + "x" + tamanoActual + " | 💧: " + aguaDisponible + " | 🪙: " + monedas + " | 🎒 Semillas: " + inventarioSemillas.size() + " | 📦 Cosechas: " + inventarioCosechas.size());
+        lblEstado.setText("Turno: " + turnoActual + " | Clima: " + climaActual + " | Jardín: " + tamanoActual + "x" + tamanoActual + " | 💧: " + aguaDisponible + " | 🪙: " + monedas + " | 🎒 Semillas: " + inventarioSemillas.size() + " | 📦 Cosechas: " + inventarioCosechas.size());
     }
 
     public static void main(String[] args) {
