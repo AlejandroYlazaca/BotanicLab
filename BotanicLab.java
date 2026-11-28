@@ -1,12 +1,12 @@
 import javax.swing.*;
 import java.awt.*;
+import java.io.File;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.io.File; 
-import java.io.PrintWriter; 
 import java.util.Scanner;
+import java.util.Set;
 
 public class BotanicLab extends JFrame {
     private final int MAX_TAMANO = 5;
@@ -19,8 +19,12 @@ public class BotanicLab extends JFrame {
     private int monedas = 60;
     private int turnoActual = 1;
 
-    private String climaActual = "Templado"; 
-    private int penalizacionSequiaExtra = 0; 
+    private String climaActual = "Templado";
+    private int penalizacionSequiaExtra = 0;
+
+    private boolean tieneAspersores = false;
+    private boolean tieneAbonoOrganico = false;
+    private double multiplicadorMercado = 1.0;
 
     private List<String> inventarioSemillas = new ArrayList<>();
     private List<String> inventarioCosechas = new ArrayList<>();
@@ -35,7 +39,7 @@ public class BotanicLab extends JFrame {
         plantasDesbloqueadas.add("Papa");
 
         setTitle("BotanicLab - Gestión de Laboratorio Botánico");
-        setSize(880, 680);
+        setSize(920, 720);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
@@ -53,7 +57,7 @@ public class BotanicLab extends JFrame {
         add(panelMatriz, BorderLayout.CENTER);
 
         JPanel panelDerecho = new JPanel(new BorderLayout(5, 5));
-        panelDerecho.setPreferredSize(new Dimension(330, 0));
+        panelDerecho.setPreferredSize(new Dimension(350, 0));
 
         areaConsola = new JTextArea();
         areaConsola.setEditable(false);
@@ -61,13 +65,8 @@ public class BotanicLab extends JFrame {
         JScrollPane scroll = new JScrollPane(areaConsola);
         panelDerecho.add(scroll, BorderLayout.CENTER);
 
-        JPanel panelBotonesAccion = new JPanel(new GridLayout(4, 1, 5, 5));
+        JPanel panelBotonesAccion = new JPanel(new GridLayout(6, 1, 5, 5));
 
-        JButton btnMejorasLab = new JButton("🧪 Mejoras Lab (Riego / Abono)");
-        btnMejorasLab.setBackground(new Color(210, 240, 245));
-        btnMejorasLab.addActionListener(e -> abrirMejorasLaboratorio());
-        panelBotonesAccion.add(btnMejorasLab);
-        
         JButton btnMercado = new JButton("🛒 Mercado (Semillas / Cosechas)");
         btnMercado.setBackground(new Color(255, 240, 200));
         btnMercado.addActionListener(e -> abrirMercado());
@@ -82,6 +81,11 @@ public class BotanicLab extends JFrame {
         btnMejorarJardin.setBackground(new Color(255, 225, 210));
         btnMejorarJardin.addActionListener(e -> mejorarJardin());
         panelBotonesAccion.add(btnMejorarJardin);
+
+        JButton btnMejorasLab = new JButton("🧪 Mejoras Lab (Riego / Abono)");
+        btnMejorasLab.setBackground(new Color(210, 240, 245));
+        btnMejorasLab.addActionListener(e -> abrirMejorasLaboratorio());
+        panelBotonesAccion.add(btnMejorasLab);
 
         JButton btnArchivo = new JButton("💾 Guardar / Cargar Partida");
         btnArchivo.setBackground(new Color(235, 235, 235));
@@ -133,9 +137,9 @@ public class BotanicLab extends JFrame {
 
     private void abrirMenuDesbloqueo() {
         List<String> opcionesBloqueadas = new ArrayList<>();
-        if (!plantasDesbloqueadas.contains("Tomate")) opcionesBloqueadas.add("Tomate (Coste: 50 🪙)");
-        if (!plantasDesbloqueadas.contains("Zanahoria")) opcionesBloqueadas.add("Zanahoria (Coste: 60 🪙)");
-        if (!plantasDesbloqueadas.contains("Orquídea")) opcionesBloqueadas.add("Orquídea (Coste: 90 🪙)");
+        if (!plantasDesbloqueadas.contains("Tomate")) opcionesBloqueadas.add("Tomate (Coste: 25 🪙)");
+        if (!plantasDesbloqueadas.contains("Zanahoria")) opcionesBloqueadas.add("Zanahoria (Coste: 30 🪙)");
+        if (!plantasDesbloqueadas.contains("Orquídea")) opcionesBloqueadas.add("Orquídea (Coste: 45 🪙)");
 
         if (opcionesBloqueadas.isEmpty()) {
             JOptionPane.showMessageDialog(this, "¡Ya desbloqueaste todas las especies disponibles!");
@@ -155,11 +159,11 @@ public class BotanicLab extends JFrame {
 
         if (seleccion != null) {
             if (seleccion.startsWith("Tomate")) {
-                procesarDesbloqueo("Tomate", 50);
+                procesarDesbloqueo("Tomate", 25);
             } else if (seleccion.startsWith("Zanahoria")) {
-                procesarDesbloqueo("Zanahoria", 60);
+                procesarDesbloqueo("Zanahoria", 30);
             } else if (seleccion.startsWith("Orquídea")) {
-                procesarDesbloqueo("Orquídea", 90);
+                procesarDesbloqueo("Orquídea", 45);
             }
         }
     }
@@ -195,6 +199,7 @@ public class BotanicLab extends JFrame {
                 arr,
                 arr[0]
         );
+
         if (seleccion != null) {
             if (seleccion.startsWith("Sistema de aspersores") && monedas >= 45) {
                 monedas -= 45;
@@ -210,7 +215,7 @@ public class BotanicLab extends JFrame {
             actualizarMarcadores();
         }
     }
-    
+
     private void abrirMercado() {
         List<String> opciones = new ArrayList<>();
         List<String> claves = new ArrayList<>();
@@ -241,7 +246,7 @@ public class BotanicLab extends JFrame {
         String[] opcionesMercado = opciones.toArray(new String[0]);
         int seleccion = JOptionPane.showOptionDialog(
                 this,
-                "Mercado - Monedas: " + monedas + " 🪙",
+                "Mercado - Monedas: " + monedas + " 🪙 | Factor venta: " + String.format("%.1fx", multiplicadorMercado),
                 "Mercado",
                 JOptionPane.DEFAULT_OPTION,
                 JOptionPane.QUESTION_MESSAGE,
@@ -291,10 +296,6 @@ public class BotanicLab extends JFrame {
             JOptionPane.showMessageDialog(this, "No hay cosechas para vender.");
             return;
         }
-        String[] arr = inventarioCosechas.toArray(new String[0]);
-        String venta = (String) JOptionPane.showInputDialog(this, "Elige cultivo a vender:", "Vender", JOptionPane.QUESTION_MESSAGE, null, arr, arr[0]);
-        if (venta != null) {
-            inventarioCosechas.remove(venta);
 
         String[] etiquetas = new String[inventarioCosechas.size()];
         for (int i = 0; i < inventarioCosechas.size(); i++) {
@@ -322,7 +323,6 @@ public class BotanicLab extends JFrame {
             String calidad = partes.length > 1 ? partes[1] : "Estándar";
 
             int ganancia = 20;
-            switch (venta) {
             switch (especie) {
                 case "Orquídea": ganancia = 35; break;
                 case "Maíz": ganancia = 25; break;
@@ -337,7 +337,6 @@ public class BotanicLab extends JFrame {
 
             ganancia = (int) Math.round(ganancia * multiplicadorMercado);
             monedas += ganancia;
-            areaConsola.append("💰 Vendiste " + venta + " por +" + ganancia + " 🪙.\n");
             areaConsola.append("💰 Vendiste " + especie + " [" + calidad + "] por +" + ganancia + " 🪙.\n");
         }
     }
@@ -354,24 +353,22 @@ public class BotanicLab extends JFrame {
             String elegida = (String) JOptionPane.showInputDialog(this, "Plantar en [" + f + "][" + c + "]:", "Sembrar", JOptionPane.QUESTION_MESSAGE, null, semillas, semillas[0]);
 
             if (elegida != null) {
-                switch (elegida) {
-                    case "Orquídea": matrizPlantas[f][c] = new Orquidea(); break;
-                    case "Maíz": matrizPlantas[f][c] = new Maiz(); break;
-                    case "Tomate": matrizPlantas[f][c] = new Tomate(); break;
-                    case "Papa": matrizPlantas[f][c] = new Papa(); break;
-                    case "Zanahoria": matrizPlantas[f][c] = new Zanahoria(); break;
+                Planta nueva = crearPlantaPorNombre(elegida);
+                if (nueva != null) {
+                    matrizPlantas[f][c] = nueva;
+                    inventarioSemillas.remove(elegida);
+                    areaConsola.append("🌱 Sembraste " + elegida + " en [" + f + "][" + c + "].\n");
                 }
-                inventarioSemillas.remove(elegida);
-                areaConsola.append("🌱 Sembraste " + elegida + " en [" + f + "][" + c + "].\n");
             }
         } else {
             if (planta.getSalud() <= 0) {
                 matrizPlantas[f][c] = null;
                 areaConsola.append("🧹 Limpiaste planta muerta.\n");
             } else if (planta.isListaParaCosechar()) {
-                inventarioCosechas.add(planta.getNombre());
+                String calidad = planta.getSalud() >= 80 ? "Óptima" : "Estándar";
+                inventarioCosechas.add(planta.getNombre() + "|" + calidad);
                 matrizPlantas[f][c] = null;
-                areaConsola.append("🌾 Cosechaste " + planta.getNombre() + ".\n");
+                areaConsola.append("🌾 Cosechaste " + planta.getNombre() + " (Calidad: " + calidad + ").\n");
             } else {
                 if (aguaDisponible >= 10) {
                     aguaDisponible -= 10;
@@ -431,103 +428,50 @@ public class BotanicLab extends JFrame {
             }
         }
     }
-    
+
     private void avanzarTurno() {
-            areaConsola.append("\n--- TURNO " + turnoActual + " ---\n");
-            sortearClimaTurno();
-    
-            if (tieneAspersores) {
-                for (int i = 0; i < tamanoActual; i++) {
-                    for (int j = 0; j < tamanoActual; j++) {
-                        Planta p = matrizPlantas[i][j];
-                        if (p != null && p.getSalud() > 0) {
-                            p.regar();
-                        }
-                    }
-                }
-                areaConsola.append("🚿 Aspersores regaron automáticamente las plantas vivas.\n");
-            }
-    
+        areaConsola.append("\n--- TURNO " + turnoActual + " ---\n");
+        sortearClimaTurno();
+
+        if (tieneAspersores) {
             for (int i = 0; i < tamanoActual; i++) {
                 for (int j = 0; j < tamanoActual; j++) {
                     Planta p = matrizPlantas[i][j];
                     if (p != null && p.getSalud() > 0) {
-                        if (!p.regadaEnEsteTurno && penalizacionSequiaExtra > 0) {
-                            p.salud = Math.max(0, p.salud - penalizacionSequiaExtra);
-                            areaConsola.append("🔥 " + p.getNombre() + " sufrió -" + penalizacionSequiaExtra + " salud extra por ola de calor.\n");
-                        }
-                        if (p.getSalud() > 0) {
-                            areaConsola.append(p.procesarTurno());
-                            if (p.getSalud() > 0 && tieneAbonoOrganico) {
-                                p.turnosCrecimiento++;
-                                if (p.turnosCrecimiento >= 2) {
-                                    p.listaParaCosechar = true;
-                                }
+                        p.regar();
+                    }
+                }
+            }
+            areaConsola.append("🚿 Aspersores regaron automáticamente las plantas vivas.\n");
+        }
+
+        for (int i = 0; i < tamanoActual; i++) {
+            for (int j = 0; j < tamanoActual; j++) {
+                Planta p = matrizPlantas[i][j];
+                if (p != null && p.getSalud() > 0) {
+                    if (!p.regadaEnEsteTurno && penalizacionSequiaExtra > 0) {
+                        p.salud = Math.max(0, p.salud - penalizacionSequiaExtra);
+                        areaConsola.append("🔥 " + p.getNombre() + " sufrió -" + penalizacionSequiaExtra + " salud extra por ola de calor.\n");
+                    }
+                    if (p.getSalud() > 0) {
+                        areaConsola.append(p.procesarTurno());
+                        if (p.getSalud() > 0 && tieneAbonoOrganico) {
+                            p.turnosCrecimiento++;
+                            if (p.turnosCrecimiento >= 2) {
+                                p.listaParaCosechar = true;
                             }
                         }
                     }
                 }
             }
-    
-            turnoActual++;
-            aguaDisponible += 20;
-            actualizarPreciosDinamicos();
-            actualizarMarcadores();
-            actualizarMatrizGrafica();
         }
 
-    private void reconstruirMatrizGrafica() {
-        panelMatriz.removeAll();
-        panelMatriz.setLayout(new GridLayout(tamanoActual, tamanoActual, 8, 8));
-
-        for (int i = 0; i < tamanoActual; i++) {
-            for (int j = 0; j < tamanoActual; j++) {
-                final int f = i;
-                final int c = j;
-                if (botonesMatriz[i][j] == null) {
-                    botonesMatriz[i][j] = new JButton("Vacío");
-                    botonesMatriz[i][j].setFont(new Font("SansSerif", Font.PLAIN, 11));
-                    botonesMatriz[i][j].addActionListener(e -> interactuarConCasilla(f, c));
-                }
-                panelMatriz.add(botonesMatriz[i][j]);
-            }
-        }
-
+        turnoActual++;
+        aguaDisponible += 20;
+        actualizarPreciosDinamicos();
+        actualizarMarcadores();
         actualizarMatrizGrafica();
-        panelMatriz.revalidate();
-        panelMatriz.repaint();
     }
-
-    private void actualizarMatrizGrafica() {
-        for (int i = 0; i < tamanoActual; i++) {
-            for (int j = 0; j < tamanoActual; j++) {
-                Planta p = matrizPlantas[i][j];
-                if (p == null) {
-                    botonesMatriz[i][j].setText("Vacío");
-                    botonesMatriz[i][j].setBackground(new Color(230, 220, 200));
-                } else if (p.getSalud() <= 0) {
-                    botonesMatriz[i][j].setText("Muerta");
-                    botonesMatriz[i][j].setBackground(new Color(200, 180, 180));
-                } else if (p.isListaParaCosechar()) {
-                    botonesMatriz[i][j].setText("¡Cosechar!");
-                    botonesMatriz[i][j].setBackground(new Color(255, 230, 150));
-                } else {
-                    botonesMatriz[i][j].setText(p.getNombre() + " (" + p.getSalud() + "%)");
-                    botonesMatriz[i][j].setBackground(new Color(180, 230, 180));
-                }
-            }
-        }
-    }
-
-    private void actualizarMarcadores() {
-        lblEstado.setText("Turno: " + turnoActual + " | Jardín: " + tamanoActual + "x" + tamanoActual + " | 💧: " + aguaDisponible + " | 🪙: " + monedas + " | 🎒 Semillas: " + inventarioSemillas.size() + " | 📦 Cosechas: " + inventarioCosechas.size());
-        lblEstado.setText("Turno: " + turnoActual + " | Clima: " + climaActual + " | Jardín: " + tamanoActual + "x" + tamanoActual + " | 💧: " + aguaDisponible + " | 🪙: " + monedas + " | 🎒 Semillas: " + inventarioSemillas.size() + " | 📦 Cosechas: " + inventarioCosechas.size());
-    }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new BotanicLab().setVisible(true));
-    }
-}
 
     private void abrirMenuArchivo() {
         String[] opciones = { "Guardar partida (.txt)", "Cargar partida (.txt)" };
@@ -647,3 +591,66 @@ public class BotanicLab extends JFrame {
             JOptionPane.showMessageDialog(this, "Error al leer el archivo de partida.");
         }
     }
+
+    private Planta crearPlantaPorNombre(String nombre) {
+        switch (nombre) {
+            case "Orquídea": return new Orquidea();
+            case "Maíz": return new Maiz();
+            case "Tomate": return new Tomate();
+            case "Papa": return new Papa();
+            case "Zanahoria": return new Zanahoria();
+            default: return null;
+        }
+    }
+
+    private void reconstruirMatrizGrafica() {
+        panelMatriz.removeAll();
+        panelMatriz.setLayout(new GridLayout(tamanoActual, tamanoActual, 8, 8));
+
+        for (int i = 0; i < tamanoActual; i++) {
+            for (int j = 0; j < tamanoActual; j++) {
+                final int f = i;
+                final int c = j;
+                if (botonesMatriz[i][j] == null) {
+                    botonesMatriz[i][j] = new JButton("Vacío");
+                    botonesMatriz[i][j].setFont(new Font("SansSerif", Font.PLAIN, 11));
+                    botonesMatriz[i][j].addActionListener(e -> interactuarConCasilla(f, c));
+                }
+                panelMatriz.add(botonesMatriz[i][j]);
+            }
+        }
+
+        actualizarMatrizGrafica();
+        panelMatriz.revalidate();
+        panelMatriz.repaint();
+    }
+
+    private void actualizarMatrizGrafica() {
+        for (int i = 0; i < tamanoActual; i++) {
+            for (int j = 0; j < tamanoActual; j++) {
+                Planta p = matrizPlantas[i][j];
+                if (p == null) {
+                    botonesMatriz[i][j].setText("Vacío");
+                    botonesMatriz[i][j].setBackground(new Color(230, 220, 200));
+                } else if (p.getSalud() <= 0) {
+                    botonesMatriz[i][j].setText("Muerta");
+                    botonesMatriz[i][j].setBackground(new Color(200, 180, 180));
+                } else if (p.isListaParaCosechar()) {
+                    botonesMatriz[i][j].setText("¡Cosechar!");
+                    botonesMatriz[i][j].setBackground(new Color(255, 230, 150));
+                } else {
+                    botonesMatriz[i][j].setText(p.getNombre() + " (" + p.getSalud() + "%)");
+                    botonesMatriz[i][j].setBackground(new Color(180, 230, 180));
+                }
+            }
+        }
+    }
+
+    private void actualizarMarcadores() {
+        lblEstado.setText("Turno: " + turnoActual + " | Clima: " + climaActual + " | Jardín: " + tamanoActual + "x" + tamanoActual + " | 💧: " + aguaDisponible + " | 🪙: " + monedas + " | 🎒 Semillas: " + inventarioSemillas.size() + " | 📦 Cosechas: " + inventarioCosechas.size());
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new BotanicLab().setVisible(true));
+    }
+}
