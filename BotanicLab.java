@@ -425,20 +425,48 @@ public class BotanicLab extends JFrame {
     }
     
     private void avanzarTurno() {
-        areaConsola.append("\n--- TURNO " + turnoActual + " ---\n");
-        for (int i = 0; i < tamanoActual; i++) {
-            for (int j = 0; j < tamanoActual; j++) {
-                Planta p = matrizPlantas[i][j];
-                if (p != null && p.getSalud() > 0) {
-                    areaConsola.append(p.procesarTurno());
+            areaConsola.append("\n--- TURNO " + turnoActual + " ---\n");
+            sortearClimaTurno();
+    
+            if (tieneAspersores) {
+                for (int i = 0; i < tamanoActual; i++) {
+                    for (int j = 0; j < tamanoActual; j++) {
+                        Planta p = matrizPlantas[i][j];
+                        if (p != null && p.getSalud() > 0) {
+                            p.regar();
+                        }
+                    }
+                }
+                areaConsola.append("🚿 Aspersores regaron automáticamente las plantas vivas.\n");
+            }
+    
+            for (int i = 0; i < tamanoActual; i++) {
+                for (int j = 0; j < tamanoActual; j++) {
+                    Planta p = matrizPlantas[i][j];
+                    if (p != null && p.getSalud() > 0) {
+                        if (!p.regadaEnEsteTurno && penalizacionSequiaExtra > 0) {
+                            p.salud = Math.max(0, p.salud - penalizacionSequiaExtra);
+                            areaConsola.append("🔥 " + p.getNombre() + " sufrió -" + penalizacionSequiaExtra + " salud extra por ola de calor.\n");
+                        }
+                        if (p.getSalud() > 0) {
+                            areaConsola.append(p.procesarTurno());
+                            if (p.getSalud() > 0 && tieneAbonoOrganico) {
+                                p.turnosCrecimiento++;
+                                if (p.turnosCrecimiento >= 2) {
+                                    p.listaParaCosechar = true;
+                                }
+                            }
+                        }
+                    }
                 }
             }
+    
+            turnoActual++;
+            aguaDisponible += 20;
+            actualizarPreciosDinamicos();
+            actualizarMarcadores();
+            actualizarMatrizGrafica();
         }
-        turnoActual++;
-        aguaDisponible += 20;
-        actualizarMarcadores();
-        actualizarMatrizGrafica();
-    }
 
     private void reconstruirMatrizGrafica() {
         panelMatriz.removeAll();
