@@ -87,6 +87,11 @@ public class BotanicLab extends JFrame {
         btnMejorasLab.addActionListener(e -> abrirMejorasLaboratorio());
         panelBotonesAccion.add(btnMejorasLab);
 
+        JButton btnMisiones = new JButton("🎯 Misiones y Estadísticas");
+        btnMisiones.setBackground(new Color(245, 235, 210));
+        btnMisiones.addActionListener(e -> abrirMenuMisiones());
+        panelBotonesAccion.add(btnMisiones);
+
         JButton btnArchivo = new JButton("💾 Guardar / Cargar Partida");
         btnArchivo.setBackground(new Color(235, 235, 235));
         btnArchivo.addActionListener(e -> abrirMenuArchivo());
@@ -127,6 +132,7 @@ public class BotanicLab extends JFrame {
                 monedas -= costo;
                 tamanoActual = nuevoTamano;
                 reconstruirMatrizGrafica();
+                verificarMisiones();
                 actualizarMarcadores();
                 areaConsola.append("📐 ¡Jardín expandido a " + tamanoActual + "x" + tamanoActual + "! (-" + costo + " 🪙).\n");
             } else {
@@ -214,6 +220,34 @@ public class BotanicLab extends JFrame {
             }
             actualizarMarcadores();
         }
+    }
+
+    private void verificarMisiones() {
+        if (!mision1Completada && cosechasTotales >= 3) {
+            mision1Completada = true;
+            misionesCompletadas++;
+            monedas += 30;
+            areaConsola.append("🏆 ¡Misión completada: Cosecha 3 cultivos! (+30 🪙).\n");
+        }
+        if (!mision2Completada && tamanoActual >= 4) {
+            mision2Completada = true;
+            misionesCompletadas++;
+            aguaDisponible += 25;
+            areaConsola.append("🏆 ¡Misión completada: Expande el jardín a 4x4 o más! (+25 💧).\n");
+        }
+    }
+
+    private void abrirMenuMisiones() {
+        String estado1 = mision1Completada ? "[Completada]" : "[En progreso: " + cosechasTotales + "/3]";
+        String estado2 = mision2Completada ? "[Completada]" : "[Jardín actual: " + tamanoActual + "x" + tamanoActual + "/4x4]";
+        String msg = "Misiones del Laboratorio:\n"
+                + "1. Cosechar 3 cultivos -> Recompensa: 30 🪙 " + estado1 + "\n"
+                + "2. Expandir jardín a 4x4 -> Recompensa: 25 💧 " + estado2 + "\n\n"
+                + "Estadísticas actuales:\n"
+                + "- Cosechas totales: " + cosechasTotales + "\n"
+                + "- Plagas curadas: " + plagasCuradas + "\n"
+                + "- Misiones completadas: " + misionesCompletadas;
+        JOptionPane.showMessageDialog(this, msg, "Misiones y Estadísticas", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void abrirMercado() {
@@ -343,8 +377,33 @@ public class BotanicLab extends JFrame {
 
     private void interactuarConCasilla(int f, int c) {
         Planta planta = matrizPlantas[f][c];
+        String claveCasilla = f + "," + c;
+
+        if (planta != null && planta.getSalud() > 0 && casillasConPlaga.contains(claveCasilla)) {
+            int resp = JOptionPane.showConfirmDialog(
+                    this,
+                    "La planta en [" + f + "][" + c + "] tiene plaga. ¿Curarla por 10 🪙?",
+                    "Control de Plagas",
+                    JOptionPane.YES_NO_OPTION
+            );
+            if (resp == JOptionPane.YES_OPTION) {
+                if (monedas >= 10) {
+                    monedas -= 10;
+                    planta.salud = Math.min(100, planta.salud + 15);
+                    casillasConPlaga.remove(claveCasilla);
+                    plagasCuradas++;
+                    areaConsola.append("🧴 Curaste la plaga en [" + f + "][" + c + "] (-10 🪙).\n");
+                } else {
+                    JOptionPane.showMessageDialog(this, "No tienes suficientes monedas para curar la plaga.");
+                }
+            }
+            actualizarMarcadores();
+            actualizarMatrizGrafica();
+            return;
+        }
 
         if (planta == null) {
+            casillasConPlaga.remove(claveCasilla);
             if (inventarioSemillas.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Inventario de semillas vacío.");
                 return;
@@ -362,12 +421,15 @@ public class BotanicLab extends JFrame {
             }
         } else {
             if (planta.getSalud() <= 0) {
+                casillasConPlaga.remove(claveCasilla);
                 matrizPlantas[f][c] = null;
                 areaConsola.append("🧹 Limpiaste planta muerta.\n");
             } else if (planta.isListaParaCosechar()) {
                 String calidad = planta.getSalud() >= 80 ? "Óptima" : "Estándar";
                 inventarioCosechas.add(planta.getNombre() + "|" + calidad);
                 matrizPlantas[f][c] = null;
+                cosechasTotales++;
+                verificarMisiones();
                 areaConsola.append("🌾 Cosechaste " + planta.getNombre() + " (Calidad: " + calidad + ").\n");
             } else {
                 if (aguaDisponible >= 10) {
@@ -381,6 +443,30 @@ public class BotanicLab extends JFrame {
         }
         actualizarMarcadores();
         actualizarMatrizGrafica();
+    }
+
+    private void sortearEventoPlaga() {
+        casillasConPlaga.clear();
+        if (Math.random() < 0.35) {
+            List<int[]> vivas = new ArrayList<>();
+            for (int i = 0; i < tamanoActual; i++) {
+                for (int j = 0; j < tamanoActual; j++) {
+                    Planta p = matrizPlantas[i][j];
+                    if (p != null && p.getSalud() > 0) {
+                        vivas.add(new int[]{i, j});
+                    }
+                }
+            }
+            if (!vivas.isEmpty()) {
+                int[] elegida = vivas.get((int) (Math.random() * vivas.size()));
+                int f = elegida[0];
+                int c = elegida[1];
+                Planta p = matrizPlantas[f][c];
+                p.salud = Math.max(0, p.salud - 15);
+                casillasConPlaga.add(f + "," + c);
+                areaConsola.append("🐛 ¡Plaga en [" + f + "][" + c + "] (" + p.getNombre() + ")! (-15 Salud, haz clic para curar).\n");
+            }
+        }
     }
 
     private void sortearClimaTurno() {
@@ -466,6 +552,8 @@ public class BotanicLab extends JFrame {
             }
         }
 
+        sortearEventoPlaga();
+        verificarMisiones();
         turnoActual++;
         aguaDisponible += 20;
         actualizarPreciosDinamicos();
