@@ -26,6 +26,13 @@ public class BotanicLab extends JFrame {
     private boolean tieneAbonoOrganico = false;
     private double multiplicadorMercado = 1.0;
 
+    private int cosechasTotales = 0; 
+    private int plagasCuradas = 0; 
+    private int misionesCompletadas = 0; 
+    private boolean mision1Completada = false; 
+    private boolean mision2Completada = false; 
+    private Set<String> casillasConPlaga = new HashSet<>(); 
+
     private List<String> inventarioSemillas = new ArrayList<>();
     private List<String> inventarioCosechas = new ArrayList<>();
     private Set<String> plantasDesbloqueadas = new HashSet<>();
@@ -39,7 +46,7 @@ public class BotanicLab extends JFrame {
         plantasDesbloqueadas.add("Papa");
 
         setTitle("BotanicLab - Gestión de Laboratorio Botánico");
-        setSize(920, 720);
+        setSize(940, 740);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
@@ -65,7 +72,7 @@ public class BotanicLab extends JFrame {
         JScrollPane scroll = new JScrollPane(areaConsola);
         panelDerecho.add(scroll, BorderLayout.CENTER);
 
-        JPanel panelBotonesAccion = new JPanel(new GridLayout(6, 1, 5, 5));
+        JPanel panelBotonesAccion = new JPanel(new GridLayout(7, 1, 5, 5));
 
         JButton btnMercado = new JButton("🛒 Mercado (Semillas / Cosechas)");
         btnMercado.setBackground(new Color(255, 240, 200));
@@ -132,7 +139,7 @@ public class BotanicLab extends JFrame {
                 monedas -= costo;
                 tamanoActual = nuevoTamano;
                 reconstruirMatrizGrafica();
-                verificarMisiones();
+                verificarMisiones(); 
                 actualizarMarcadores();
                 areaConsola.append("📐 ¡Jardín expandido a " + tamanoActual + "x" + tamanoActual + "! (-" + costo + " 🪙).\n");
             } else {
@@ -594,6 +601,7 @@ public class BotanicLab extends JFrame {
             out.println(String.join(",", inventarioSemillas));
             out.println(String.join(";", inventarioCosechas));
             out.println(String.join(",", plantasDesbloqueadas));
+            out.println("STATS," + cosechasTotales + "," + plagasCuradas + "," + misionesCompletadas + "," + mision1Completada + "," + mision2Completada);
 
             for (int i = 0; i < tamanoActual; i++) {
                 for (int j = 0; j < tamanoActual; j++) {
@@ -646,6 +654,7 @@ public class BotanicLab extends JFrame {
                 for (String d : lineaDesbloqueadas.split(",")) plantasDesbloqueadas.add(d);
             }
 
+            casillasConPlaga.clear();
             for (int i = 0; i < MAX_TAMANO; i++) {
                 for (int j = 0; j < MAX_TAMANO; j++) {
                     matrizPlantas[i][j] = null;
@@ -655,6 +664,17 @@ public class BotanicLab extends JFrame {
             while (sc.hasNextLine()) {
                 String fila = sc.nextLine().trim();
                 if (fila.isEmpty()) continue;
+                if (fila.startsWith("STATS,")) {
+                    String[] st = fila.split(",");
+                    if (st.length >= 6) {
+                        cosechasTotales = Integer.parseInt(st[1]);
+                        plagasCuradas = Integer.parseInt(st[2]);
+                        misionesCompletadas = Integer.parseInt(st[3]);
+                        mision1Completada = Boolean.parseBoolean(st[4]);
+                        mision2Completada = Boolean.parseBoolean(st[5]);
+                    }
+                    continue;
+                }
                 String[] partes = fila.split(",");
                 if (partes.length >= 3) {
                     int f = Integer.parseInt(partes[0]);
@@ -717,12 +737,16 @@ public class BotanicLab extends JFrame {
         for (int i = 0; i < tamanoActual; i++) {
             for (int j = 0; j < tamanoActual; j++) {
                 Planta p = matrizPlantas[i][j];
+                String clave = i + "," + j;
                 if (p == null) {
                     botonesMatriz[i][j].setText("Vacío");
                     botonesMatriz[i][j].setBackground(new Color(230, 220, 200));
                 } else if (p.getSalud() <= 0) {
                     botonesMatriz[i][j].setText("Muerta");
                     botonesMatriz[i][j].setBackground(new Color(200, 180, 180));
+                } else if (casillasConPlaga.contains(clave)) {
+                    botonesMatriz[i][j].setText("🐛 Plaga: " + p.getNombre() + " (" + p.getSalud() + "%)");
+                    botonesMatriz[i][j].setBackground(new Color(255, 195, 195));
                 } else if (p.isListaParaCosechar()) {
                     botonesMatriz[i][j].setText("¡Cosechar!");
                     botonesMatriz[i][j].setBackground(new Color(255, 230, 150));
